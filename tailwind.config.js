@@ -7,9 +7,9 @@ export default {
   theme: {
     extend: {
       colors: {
-        primary: 'hsl(220 80% 50%)',
+        bg: 'hsl(230 20% 15%)',
         accent: 'hsl(200 90% 55%)',
-        background: 'hsl(230 20% 15%)',
+        primary: 'hsl(220 80% 50%)',
         surface: 'hsl(230 20% 20%)',
         'text-primary': 'hsl(230 20% 95%)',
         'text-secondary': 'hsl(230 20% 75%)',

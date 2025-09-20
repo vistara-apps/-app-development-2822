@@ -1,8 +1,8 @@
-import React, { createContext, useContext, useState, useEffect } from 'react'
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react'
 
 const SessionContext = createContext()
 
-export function useSession() {
+export const useSession = () => {
   const context = useContext(SessionContext)
   if (!context) {
     throw new Error('useSession must be used within a SessionProvider')
@@ -10,32 +10,42 @@ export function useSession() {
   return context
 }
 
-export function SessionProvider({ children }) {
+export const SessionProvider = ({ children }) => {
   const [isSessionActive, setIsSessionActive] = useState(false)
-  const [sessionType, setSessionType] = useState('focus') // 'focus' | 'break'
-  const [timeRemaining, setTimeRemaining] = useState(25 * 60) // 25 minutes in seconds
-  const [sessionDuration, setSessionDuration] = useState(25)
-  const [breakDuration, setBreakDuration] = useState(5)
-  const [completedSessions, setCompletedSessions] = useState(0)
+  const [sessionType, setSessionType] = useState('')
+  const [remainingTime, setRemainingTime] = useState(0)
   const [currentTask, setCurrentTask] = useState('')
+  const [sessionHistory, setSessionHistory] = useState([])
+  const intervalRef = useRef(null)
 
   useEffect(() => {
-    let interval
-    if (isSessionActive && timeRemaining > 0) {
-      interval = setInterval(() => {
-        setTimeRemaining(prev => prev - 1)
+    if (isSessionActive && remainingTime > 0) {
+      intervalRef.current = setInterval(() => {
+        setRemainingTime(prev => {
+          if (prev <= 1) {
+            completeSession()
+            return 0
+          }
+          return prev - 1
+        })
       }, 1000)
-    } else if (timeRemaining === 0 && isSessionActive) {
-      completeSession()
+    } else {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current)
+        intervalRef.current = null
+      }
     }
 
-    return () => clearInterval(interval)
-  }, [isSessionActive, timeRemaining])
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current)
+      }
+    }
+  }, [isSessionActive, remainingTime])
 
-  const startSession = (task = '') => {
-    setCurrentTask(task)
-    setTimeRemaining(sessionDuration * 60)
-    setSessionType('focus')
+  const startSession = (type, duration) => {
+    setSessionType(type)
+    setRemainingTime(duration)
     setIsSessionActive(true)
   }
 
@@ -43,52 +53,54 @@ export function SessionProvider({ children }) {
     setIsSessionActive(false)
   }
 
-  const resumeSession = () => {
-    setIsSessionActive(true)
-  }
-
   const stopSession = () => {
     setIsSessionActive(false)
-    setTimeRemaining(sessionDuration * 60)
-    setCurrentTask('')
+    setRemainingTime(0)
+    setSessionType('')
   }
 
   const completeSession = () => {
-    if (sessionType === 'focus') {
-      setCompletedSessions(prev => prev + 1)
-      setSessionType('break')
-      setTimeRemaining(breakDuration * 60)
-    } else {
-      setSessionType('focus')
-      setTimeRemaining(sessionDuration * 60)
+    const session = {
+      id: Date.now(),
+      type: sessionType,
+      task: currentTask,
+      completedAt: new Date(),
+      duration: sessionType === 'pomodoro' ? 25 * 60 : sessionType === 'deep' ? 90 * 60 : 15 * 60
+    }
+    
+    setSessionHistory(prev => [session, ...prev.slice(0, 9)]) // Keep last 10 sessions
+    setIsSessionActive(false)
+    setSessionType('')
+    setRemainingTime(0)
+    
+    // Show completion notification
+    if ('Notification' in window && Notification.permission === 'granted') {
+      new Notification('Focus session completed!', {
+        body: `You've completed a ${sessionType} session${currentTask ? ` working on: ${currentTask}` : ''}`,
+        icon: '/favicon.ico'
+      })
     }
   }
 
-  const formatTime = (seconds) => {
-    const mins = Math.floor(seconds / 60)
-    const secs = seconds % 60
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
-  }
-
-  const value = {
-    isSessionActive,
-    sessionType,
-    timeRemaining,
-    sessionDuration,
-    breakDuration,
-    completedSessions,
-    currentTask,
-    startSession,
-    pauseSession,
-    resumeSession,
-    stopSession,
-    setSessionDuration,
-    setBreakDuration,
-    formatTime
-  }
+  // Request notification permission on mount
+  useEffect(() => {
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission()
+    }
+  }, [])
 
   return (
-    <SessionContext.Provider value={value}>
+    <SessionContext.Provider value={{
+      isSessionActive,
+      sessionType,
+      remainingTime,
+      currentTask,
+      sessionHistory,
+      startSession,
+      pauseSession,
+      stopSession,
+      setCurrentTask
+    }}>
       {children}
     </SessionContext.Provider>
   )

@@ -1,60 +1,70 @@
-import React from 'react';
-import { useApp } from '../contexts/AppContext';
-import Sidebar from './Sidebar';
-import Header from './Header';
-import SoundscapePlayer from './SoundscapePlayer';
-import FocusSessionManager from './FocusSessionManager';
+import React from 'react'
+import { Home, Headphones, Settings, Calendar, User, Play } from 'lucide-react'
 
-export default function AppShell() {
-  const { state } = useApp();
+const AppShell = ({ children, activeView, onViewChange }) => {
+  const navigationItems = [
+    { id: 'dashboard', label: 'Dashboard', icon: Home },
+    { id: 'profiles', label: 'Sound Profiles', icon: Headphones },
+    { id: 'integrations', label: 'Integrations', icon: Calendar },
+    { id: 'settings', label: 'Settings', icon: Settings },
+  ]
 
   return (
-    <div className="min-h-screen bg-background text-text-primary">
-      <div className="flex h-screen">
+    <div className="min-h-screen bg-bg text-text-primary">
+      <div className="max-w-6xl mx-auto px-6 flex">
         {/* Sidebar */}
-        <div className="w-64 bg-surface border-r border-surface">
-          <Sidebar />
+        <div className="w-64 min-h-screen bg-surface rounded-lg mr-lg p-lg">
+          <div className="flex items-center gap-sm mb-xl">
+            <div className="w-8 h-8 bg-accent rounded-md flex items-center justify-center">
+              <Play className="w-4 h-4 text-white" />
+            </div>
+            <h1 className="text-xl font-bold">AuraMind</h1>
+          </div>
+
+          <nav className="space-y-sm">
+            {navigationItems.map((item) => {
+              const Icon = item.icon
+              return (
+                <button
+                  key={item.id}
+                  onClick={() => onViewChange(item.id)}
+                  className={`w-full flex items-center gap-sm px-md py-sm rounded-md text-left transition-colors ${
+                    activeView === item.id
+                      ? 'bg-primary text-white'
+                      : 'text-text-secondary hover:text-text-primary hover:bg-surface'
+                  }`}
+                >
+                  <Icon className="w-5 h-5" />
+                  {item.label}
+                </button>
+              )
+            })}
+          </nav>
+
+          <div className="mt-xl pt-lg border-t border-surface">
+            <div className="flex items-center gap-sm">
+              <div className="w-8 h-8 bg-accent rounded-full flex items-center justify-center">
+                <User className="w-4 h-4 text-white" />
+              </div>
+              <div>
+                <div className="text-sm font-medium">Pro Plan</div>
+                <div className="text-xs text-text-secondary">Premium user</div>
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Main Content */}
-        <div className="flex-1 flex flex-col">
-          {/* Header */}
-          <Header />
-
-          {/* Main Content Area */}
-          <main className="flex-1 p-6 overflow-auto">
-            <div className="max-w-6xl mx-auto">
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Soundscape Player - Takes up 2/3 */}
-                <div className="lg:col-span-2">
-                  <SoundscapePlayer />
-                </div>
-
-                {/* Focus Session Manager - Takes up 1/3 */}
-                <div className="lg:col-span-1">
-                  <FocusSessionManager />
-                </div>
-              </div>
-
-              {/* Stats Section */}
-              <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="bg-surface rounded-lg p-4 shadow-card">
-                  <h3 className="text-sm font-medium text-text-secondary mb-1">Today's Sessions</h3>
-                  <p className="text-2xl font-bold text-accent">{state.completedSessions}</p>
-                </div>
-                <div className="bg-surface rounded-lg p-4 shadow-card">
-                  <h3 className="text-sm font-medium text-text-secondary mb-1">Focus Time</h3>
-                  <p className="text-2xl font-bold text-accent">{Math.floor(state.completedSessions * 25 / 60)}h {(state.completedSessions * 25) % 60}m</p>
-                </div>
-                <div className="bg-surface rounded-lg p-4 shadow-card">
-                  <h3 className="text-sm font-medium text-text-secondary mb-1">Current Streak</h3>
-                  <p className="text-2xl font-bold text-accent">{state.completedSessions}</p>
-                </div>
-              </div>
-            </div>
-          </main>
+        <div className="flex-1 py-lg">
+          <div className="mb-lg">
+            <h2 className="text-3xl font-semibold mb-sm">Focus Dashboard</h2>
+            <p className="text-text-secondary">Your AI-powered soundscape for deep focus</p>
+          </div>
+          {children}
         </div>
       </div>
     </div>
-  );
+  )
 }
+
+export default AppShell

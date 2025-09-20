@@ -1,184 +1,123 @@
-import React from 'react';
-import { useApp } from '../contexts/AppContext';
-import { Play, Pause, Square, Clock, Target, Calendar } from 'lucide-react';
+import React, { useState, useEffect } from 'react'
+import { Play, Pause, Square, Timer, Target } from 'lucide-react'
+import { useSession } from '../contexts/SessionContext'
 
-export default function FocusSessionManager() {
-  const { 
-    state, 
-    startSession, 
-    pauseSession, 
-    completeSession,
-    setSessionTime,
-    setFocusMode 
-  } = useApp();
+const FocusSessionManager = () => {
+  const {
+    isSessionActive,
+    sessionType,
+    remainingTime,
+    currentTask,
+    startSession,
+    pauseSession,
+    stopSession,
+    setCurrentTask
+  } = useSession()
+
+  const [taskInput, setTaskInput] = useState('')
 
   const formatTime = (seconds) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  };
+    const mins = Math.floor(seconds / 60)
+    const secs = seconds % 60
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`
+  }
 
-  const sessionPresets = [
-    { label: '15 min', value: 15 * 60 },
-    { label: '25 min', value: 25 * 60 },
-    { label: '45 min', value: 45 * 60 },
-    { label: '90 min', value: 90 * 60 },
-  ];
-
-  const progress = ((state.sessionTime - state.timeRemaining) / state.sessionTime) * 100;
+  const sessionTypes = [
+    { id: 'pomodoro', name: 'Pomodoro', duration: 25 * 60, description: '25 min focus session' },
+    { id: 'deep', name: 'Deep Work', duration: 90 * 60, description: '90 min intensive focus' },
+    { id: 'short', name: 'Quick Focus', duration: 15 * 60, description: '15 min focused burst' },
+  ]
 
   return (
-    <div className="bg-surface rounded-xl p-6 shadow-card">
-      <div className="mb-6">
-        <h2 className="text-xl font-semibold text-text-primary mb-2">Focus Session</h2>
-        <p className="text-text-secondary text-sm">
-          Smart session management with Pomodoro timer
-        </p>
+    <div className="bg-surface rounded-xl p-lg shadow-card">
+      <div className="flex items-center justify-between mb-lg">
+        <div>
+          <h3 className="text-xl font-semibold mb-xs">Focus Session Manager</h3>
+          <p className="text-text-secondary">Smart focus sessions with Pomodoro integration</p>
+        </div>
+        <div className="flex items-center gap-sm text-text-secondary">
+          <Timer className="w-4 h-4" />
+          <span className="text-sm">Session tracking enabled</span>
+        </div>
       </div>
 
-      {/* Timer Display */}
-      <div className="text-center mb-6">
-        <div className="relative w-32 h-32 mx-auto mb-4">
-          {/* Progress Circle */}
-          <svg className="w-32 h-32 transform -rotate-90" viewBox="0 0 120 120">
-            <circle
-              cx="60"
-              cy="60"
-              r="54"
-              stroke="hsl(230 20% 30%)"
-              strokeWidth="8"
-              fill="none"
-            />
-            <circle
-              cx="60"
-              cy="60"
-              r="54"
-              stroke="hsl(200 90% 55%)"
-              strokeWidth="8"
-              fill="none"
-              strokeDasharray={`${2 * Math.PI * 54}`}
-              strokeDashoffset={`${2 * Math.PI * 54 * (1 - progress / 100)}`}
-              className="transition-all duration-1000 ease-out"
-            />
-          </svg>
-          
-          {/* Time Display */}
-          <div className="absolute inset-0 flex items-center justify-center">
-            <span className="text-2xl font-mono font-bold text-text-primary">
-              {formatTime(state.timeRemaining)}
-            </span>
-          </div>
+      {/* Current Task */}
+      <div className="mb-lg">
+        <label className="block text-sm font-medium mb-sm">Current Task</label>
+        <div className="flex gap-sm">
+          <input
+            type="text"
+            value={taskInput}
+            onChange={(e) => setTaskInput(e.target.value)}
+            placeholder="What are you working on?"
+            className="flex-1 bg-bg border border-surface rounded-md px-md py-sm text-text-primary placeholder-text-secondary focus:outline-none focus:border-accent"
+          />
+          <button
+            onClick={() => setCurrentTask(taskInput)}
+            className="px-md py-sm bg-primary text-white rounded-md hover:bg-opacity-80 transition-colors"
+          >
+            Set Task
+          </button>
         </div>
+        {currentTask && (
+          <div className="mt-sm flex items-center gap-sm text-sm text-text-secondary">
+            <Target className="w-4 h-4" />
+            <span>Current: {currentTask}</span>
+          </div>
+        )}
+      </div>
 
-        {/* Session Status */}
-        <div className="flex items-center justify-center space-x-2 mb-4">
-          <Clock size={16} className="text-text-secondary" />
-          <span className="text-sm text-text-secondary">
-            {state.isSessionActive ? 'Focus Session Active' : 'Ready to Focus'}
-          </span>
+      {/* Session Timer */}
+      <div className="text-center mb-lg">
+        <div className="text-4xl font-bold mb-sm">
+          {formatTime(remainingTime)}
+        </div>
+        <div className="text-text-secondary">
+          {isSessionActive ? `${sessionType} session in progress` : 'Ready to start'}
         </div>
       </div>
 
       {/* Session Controls */}
-      <div className="space-y-4 mb-6">
-        {/* Main Control Button */}
-        <button
-          onClick={() => {
-            if (state.isSessionActive) {
-              pauseSession();
-            } else {
-              startSession();
-            }
-          }}
-          className="w-full bg-accent text-white py-3 rounded-lg font-medium hover:bg-opacity-90 transition-colors flex items-center justify-center space-x-2"
-        >
-          {state.isSessionActive ? (
-            <>
-              <Pause size={20} />
-              <span>Pause Session</span>
-            </>
-          ) : (
-            <>
-              <Play size={20} />
-              <span>Start Focus Session</span>
-            </>
-          )}
-        </button>
-
-        {/* Stop Button (when active) */}
-        {state.isSessionActive && (
-          <button
-            onClick={completeSession}
-            className="w-full bg-background border border-surface text-text-primary py-3 rounded-lg font-medium hover:bg-surface transition-colors flex items-center justify-center space-x-2"
-          >
-            <Square size={20} />
-            <span>Complete Session</span>
-          </button>
+      <div className="flex justify-center gap-sm mb-lg">
+        {!isSessionActive ? (
+          sessionTypes.map((type) => (
+            <button
+              key={type.id}
+              onClick={() => startSession(type.id, type.duration)}
+              className="px-md py-sm bg-accent text-white rounded-md hover:bg-opacity-80 transition-colors text-sm"
+            >
+              Start {type.name}
+            </button>
+          ))
+        ) : (
+          <div className="flex gap-sm">
+            <button
+              onClick={pauseSession}
+              className="px-md py-sm bg-surface text-text-primary rounded-md hover:bg-opacity-80 transition-colors"
+            >
+              <Pause className="w-4 h-4" />
+            </button>
+            <button
+              onClick={stopSession}
+              className="px-md py-sm bg-red-600 text-white rounded-md hover:bg-opacity-80 transition-colors"
+            >
+              <Square className="w-4 h-4" />
+            </button>
+          </div>
         )}
       </div>
 
-      {/* Session Length Presets */}
-      <div className="mb-6">
-        <h3 className="text-sm font-medium text-text-secondary mb-3">Session Length</h3>
-        <div className="grid grid-cols-2 gap-2">
-          {sessionPresets.map((preset) => (
-            <button
-              key={preset.value}
-              onClick={() => setSessionTime(preset.value)}
-              disabled={state.isSessionActive}
-              className={`py-2 px-3 rounded-lg text-sm font-medium transition-colors ${
-                state.sessionTime === preset.value
-                  ? 'bg-primary text-white'
-                  : 'bg-background text-text-secondary hover:text-text-primary hover:bg-surface'
-              } ${state.isSessionActive ? 'opacity-50 cursor-not-allowed' : ''}`}
-            >
-              {preset.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Focus Mode Selection */}
-      <div className="mb-6">
-        <h3 className="text-sm font-medium text-text-secondary mb-3">Focus Mode</h3>
-        <div className="space-y-2">
-          {[
-            { key: 'pomodoro', label: 'Pomodoro', icon: Target },
-            { key: 'custom', label: 'Custom Timer', icon: Clock },
-            { key: 'infinite', label: 'Infinite Focus', icon: Calendar },
-          ].map(({ key, label, icon: Icon }) => (
-            <button
-              key={key}
-              onClick={() => setFocusMode(key)}
-              disabled={state.isSessionActive}
-              className={`w-full flex items-center space-x-3 p-3 rounded-lg text-sm transition-colors ${
-                state.focusMode === key
-                  ? 'bg-primary text-white'
-                  : 'bg-background text-text-secondary hover:text-text-primary hover:bg-surface'
-              } ${state.isSessionActive ? 'opacity-50 cursor-not-allowed' : ''}`}
-            >
-              <Icon size={16} />
-              <span>{label}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Session Stats */}
-      <div className="border-t border-surface pt-4">
-        <div className="grid grid-cols-2 gap-4 text-center">
-          <div>
-            <p className="text-2xl font-bold text-accent">{state.completedSessions}</p>
-            <p className="text-xs text-text-secondary">Completed</p>
+      {/* Session Types Info */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-sm">
+        {sessionTypes.map((type) => (
+          <div key={type.id} className="bg-bg rounded-md p-sm">
+            <div className="font-medium text-sm">{type.name}</div>
+            <div className="text-xs text-text-secondary">{type.description}</div>
           </div>
-          <div>
-            <p className="text-2xl font-bold text-accent">
-              {Math.floor(state.completedSessions * 25 / 60)}h
-            </p>
-            <p className="text-xs text-text-secondary">Focus Time</p>
-          </div>
-        </div>
+        ))}
       </div>
     </div>
-  );
+  )
 }
+
+export default FocusSessionManager

@@ -7,10 +7,10 @@ export default {
   theme: {
     extend: {
       colors: {
-        bg: 'hsl(230 20% 15%)',
-        surface: 'hsl(230 20% 20%)',
         primary: 'hsl(220 80% 50%)',
         accent: 'hsl(200 90% 55%)',
+        background: 'hsl(230 20% 15%)',
+        surface: 'hsl(230 20% 20%)',
         'text-primary': 'hsl(230 20% 95%)',
         'text-secondary': 'hsl(230 20% 75%)',
       },
@@ -31,16 +31,6 @@ export default {
       boxShadow: {
         'card': '0 4px 16px hsla(0,0%,0%,0.1)',
         'modal': '0 12px 48px hsla(0,0%,0%,0.16)',
-      },
-      animation: {
-        'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        'wave': 'wave 2s ease-in-out infinite',
-      },
-      keyframes: {
-        wave: {
-          '0%, 100%': { transform: 'scaleY(1)' },
-          '50%': { transform: 'scaleY(1.5)' },
-        },
       },
     },
   },
